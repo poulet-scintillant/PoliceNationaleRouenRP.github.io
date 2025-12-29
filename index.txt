@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Système Casier - Rouen RP</title>
+    <style>
+        body {
+            background: radial-gradient(circle at top, #1e293b, #0f172a);
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 35px;
+            width: 100%;
+            max-width: 950px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            margin-bottom: 40px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #94a3b8;
+            font-weight: bold;
+        }
+
+        input, textarea, select {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 14px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input:focus, textarea:focus, select:focus { border-color: #3b82f6; }
+
+        .full-width { grid-column: span 2; }
+
+        .separator {
+            grid-column: span 2;
+            height: 1px;
+            background-color: rgba(255, 255, 255, 0.4);
+            border: none;
+            margin: 5px 0 15px 0;
+            width: 100%;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn-gen { background: linear-gradient(90deg, #3b82f6, #2dd4bf); }
+        .btn-red { background: #dc2626; opacity: 0.9; }
+
+        .results-area { width: 100%; max-width: 950px; }
+
+        .dossier-card {
+            background: #1e293b;
+            border: 1px solid #3b82f6;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .photo-suspect {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #3b82f6;
+            margin-bottom: 15px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dossier-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="margin-bottom: 20px; font-weight: 300;">Police Rouen : Gestion des Casiers</h1>
+
+    <div class="glass-panel">
+        <div class="grid">
+            <input type="text" id="agent_infos" class="full-width" placeholder="Nom de l'agent + Pseudo Roblox">
+            
+            <div class="separator"></div>
+
+            <input type="text" id="lieu" placeholder="Lieu d'interpellation">
+            <input type="time" id="heure" placeholder="Heure d'interpellation">
+
+            <input type="text" id="nom" placeholder="Nom RP du suspect">
+            <input type="text" id="prenom" placeholder="Prénom RP du suspect">
+            
+            <input type="text" id="roblox" placeholder="Pseudo Roblox du suspect">
+            <input type="number" id="age" placeholder="Âge RP">
+            
+            <input type="text" id="photo_url" class="full-width" placeholder="Lien de la photo (ex: lien Discord ou Imgur)">
+            
+            <input type="text" id="metier" placeholder="Métier RP" class="full-width">
+            
+            <textarea id="infractions" class="full-width" placeholder="Faits reprochés..." rows="4"></textarea>
+
+            <div class="separator"></div>
+            
+            <div class="full-width">
+                <label for="statut">Status :</label>
+                <select id="statut">
+                    <option value="Relâché">Relâché</option>
+                    <option value="Surveillé">Surveillé</option>
+                    <option value="Recherché">Recherché</option>
+                    <option value="Incarcéré">Incarcéré</option>
+                </select>
+            </div>
+
+            <textarea id="sanctions" class="full-width" placeholder="Sanctions appliquées..." rows="2"></textarea>
+        </div>
+
+        <div class="button-group">
+            <button class="btn btn-gen" onclick="ajouterDossier()">GÉNÉRER & ARCHIVER DISCORD</button>
+            <button class="btn btn-red" onclick="location.reload()">RAFRAÎCHIR LA PAGE</button>
+        </div>
+    </div>
+
+    <div id="container-dossiers" class="results-area"></div>
+
+    <script>
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1455240067781230867/Ovt1qo0KzINU-BoLUtA0WjWrzcOLx4jkf5JitMCCLtu_5mZnR3OHmcoXu0kPPsktLvbC";
+
+        function ajouterDossier() {
+            const temps = new Date();
+            const day = String(temps.getDate()).padStart(2, '0');
+            const month = String(temps.getMonth() + 1).padStart(2, '0');
+            const hours = String(temps.getHours()).padStart(2, '0');
+            const mins = String(temps.getMinutes()).padStart(2, '0');
+            
+            const idDossier = `ROUEN-${temps.getFullYear()}-${day}${month}${hours}${mins}`;
+            const dateFr = temps.toLocaleDateString('fr-FR');
+            const heureSaisie = document.getElementById('heure').value;
+            const heureFinale = heureSaisie ? heureSaisie : hours + ":" + mins;
+
+            const agentInfos = document.getElementById('agent_infos').value || "---";
+            const lieu = document.getElementById('lieu').value || "---";
+            const nom = document.getElementById('nom').value || "---";
+            const prenom = document.getElementById('prenom').value || "---";
+            const roblox = document.getElementById('roblox').value || "---";
+            const photo = document.getElementById('photo_url').value || "";
+            const infractions = document.getElementById('infractions').value || "---";
+            const sanctions = document.getElementById('sanctions').value || "---";
+            const statut = document.getElementById('statut').value;
+
+            let colorDiscord = 2278750;
+            if(statut === "Surveillé") colorDiscord = 15381256;
+            if(statut === "Recherché") colorDiscord = 15671078;
+            if(statut === "Incarcéré") colorDiscord = 9133302;
+
+            // Affichage local sur le site
+            let imgHTML = photo ? `<img src="${photo}" class="photo-suspect">` : "";
+            const cardHTML = `
+                <div class="dossier-card">
+                    <div class="dossier-header"><span>Dossier ${idDossier}</span><span>${dateFr}</span></div>
+                    ${imgHTML}
+                    <div><strong>Suspect :</strong> ${nom.toUpperCase()} ${prenom} (${roblox})</div>
+                    <div><strong>Status :</strong> ${statut}</div>
+                </div>
+            `;
+            document.getElementById('container-dossiers').insertAdjacentHTML('afterbegin', cardHTML);
+
+            // Envoi Discord
+            const payload = {
+                content: `🔍 **INDEX :** ${nom.toUpperCase()} ${prenom} | ${roblox} | ${idDossier}`,
+                embeds: [{
+                    title: `📂 ARCHIVE CASIER : ${idDossier}`,
+                    color: colorDiscord,
+                    thumbnail: { url: photo }, // La photo apparaît en petit en haut à droite
+                    image: { url: photo },     // La photo apparaît en grand en bas (optionnel)
+                    fields: [
+                        { name: "👤 Suspect", value: `\`\`\`${nom.toUpperCase()} ${prenom}\`\`\``, inline: true },
+                        { name: "🎮 Pseudo Roblox", value: `\`\`\`${roblox}\`\`\``, inline: true },
+                        { name: "📍 Lieu & Heure", value: `\`\`\`${lieu} à ${heureFinale}\`\`\``, inline: true },
+                        { name: "👮 Officier", value: `\`\`\`${agentInfos}\`\`\``, inline: true },
+                        { name: "📝 Faits reprochés", value: `\`\`\`${infractions}\`\`\``, inline: false },
+                        { name: "🔨 Sanctions appliquées", value: `\`\`\`${sanctions}\`\`\``, inline: false },
+                        { name: "⚖️ Status Judiciaire", value: `\`\`\`${statut}\`\`\``, inline: true }
+                    ],
+                    footer: { text: `Rouen RP - ID UNIQUE : ${idDossier}` },
+                    timestamp: temps.toISOString()
+                }]
+            };
+
+            fetch(WEBHOOK_URL.trim(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (res.ok) {
+                    alert("✅ Casier archivé !");
+                    location.reload();
+                } else {
+                    alert("❌ Erreur Discord");
+                }
+            })
+            .catch(err => alert("❌ Erreur réseau"));
+        }
+    </script>
+</body>
+</html>
